@@ -1,8 +1,18 @@
 import { NextResponse } from 'next/server';
 import { createWorker } from 'tesseract.js';
-import { tmpdir } from 'os';
+import path from 'path';
 
 export const maxDuration = 60;
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+
+export async function OPTIONS() {
+  return new Response(null, { status: 204, headers: cors });
+}
 
 export async function POST(request: Request) {
   try {
@@ -20,15 +30,17 @@ export async function POST(request: Request) {
     const buffer = Buffer.from(await file.arrayBuffer());
 
     const worker = await createWorker('eng', 1, {
-      cachePath: tmpdir(),
+      langPath: path.join(process.cwd(), 'tessdata'),
+      cacheMethod: 'none',
+      gzip: false,
     });
     const { data: { text } } = await worker.recognize(buffer);
     await worker.terminate();
 
-    return NextResponse.json({ success: true, text: text.trim() });
+    return NextResponse.json({ success: true, text: text.trim() }, { headers: cors });
 
   } catch (error) {
     console.error('OCR Error:', error);
-    return NextResponse.json({ error: 'Failed to process receipt' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to process receipt' }, { status: 500, headers: cors });
   }
 }
