@@ -77,7 +77,14 @@ export async function POST(request: Request) {
 
     const visionData = await visionRes.json() as {
       responses?: Array<{ fullTextAnnotation?: { text: string } }>;
+      error?: { code: number; message: string; status: string };
     };
+
+    if (visionData.error) {
+      console.error('Vision API error:', visionData.error);
+      return NextResponse.json({ error: `Vision API: ${visionData.error.message}` }, { status: 500, headers: cors });
+    }
+
     const text = visionData.responses?.[0]?.fullTextAnnotation?.text ?? '';
 
     return NextResponse.json({ success: true, text: text.trim() }, { headers: cors });
