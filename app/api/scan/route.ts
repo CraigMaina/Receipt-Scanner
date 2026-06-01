@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { createWorker } from 'tesseract.js';
+import vision from '@google-cloud/vision';
 
-export const maxDuration = 60;
+export const maxDuration = 30;
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -28,17 +28,14 @@ export async function POST(request: Request) {
 
     const buffer = Buffer.from(await file.arrayBuffer());
 
-    const host = request.headers.get('host') ?? 'localhost:3010';
-    const protocol = host.startsWith('localhost') ? 'http' : 'https';
-    const langPath = `${protocol}://${host}/tessdata`;
+    const credentials = JSON.parse(process.env.GOOGLE_CREDENTIALS!);
+    const client = new vision.ImageAnnotatorClient({ credentials });
 
-    const worker = await createWorker('eng', 1, {
-      langPath,
-      cacheMethod: 'none',
-      gzip: false,
+    const [result] = await client.textDetection({
+      image: { content: buffer.toString('base64') },
     });
-    const { data: { text } } = await worker.recognize(buffer);
-    await worker.terminate();
+
+    const text = result.fullTextAnnotation?.text ?? '';
 
     return NextResponse.json({ success: true, text: text.trim() }, { headers: cors });
 
