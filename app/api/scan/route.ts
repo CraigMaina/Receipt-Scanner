@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { createWorker } from 'tesseract.js';
-import path from 'path';
 
 export const maxDuration = 60;
 
@@ -29,8 +28,12 @@ export async function POST(request: Request) {
 
     const buffer = Buffer.from(await file.arrayBuffer());
 
+    const host = request.headers.get('host') ?? 'localhost:3010';
+    const protocol = host.startsWith('localhost') ? 'http' : 'https';
+    const langPath = `${protocol}://${host}/tessdata`;
+
     const worker = await createWorker('eng', 1, {
-      langPath: path.join(process.cwd(), 'tessdata'),
+      langPath,
       cacheMethod: 'none',
       gzip: false,
     });
